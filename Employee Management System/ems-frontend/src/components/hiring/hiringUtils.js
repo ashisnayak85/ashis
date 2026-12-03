@@ -88,3 +88,15 @@ export async function downloadBlob(fetchBlob, filename) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+// Who sees which hiring screen. Used by the sidebar (Layout.jsx) AND by voice commands
+// (voice/voiceCommands.js) so both always agree. `me` is the result of GET /api/hiring/me.
+export function hiringVisible(rule, me) {
+  if (!me) return false;
+  switch (rule) {
+    case 'staff': return me.staff;
+    case 'requisitions': return me.canRaiseRequisition || me.pendingApprovals > 0;
+    case 'approvals': return me.staff || me.canRaiseRequisition || me.pendingApprovals > 0;
+    default: return true; // 'all'
+  }
+}
