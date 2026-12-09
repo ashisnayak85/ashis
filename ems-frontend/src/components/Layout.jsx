@@ -3,6 +3,8 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Footer from './Footer';
 import useHiringMe from './hiring/useHiringMe';
+import { hiringVisible } from './hiring/hiringUtils';
+import CommandAssistant from './CommandAssistant';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', initial: 'D' },
@@ -28,15 +30,16 @@ const NAV_ITEMS = [
   { to: '/admin/workflow-setup', label: 'Workflow Setup', initial: 'W', roles: ['ADMIN'] },
 ];
 
-function hiringVisible(rule, me) {
-  if (!me) return false;
-  switch (rule) {
-    case 'staff': return me.staff;
-    case 'requisitions': return me.canRaiseRequisition || me.pendingApprovals > 0;
-    case 'approvals': return me.staff || me.canRaiseRequisition || me.pendingApprovals > 0;
-    default: return true; // 'all'
-  }
-}
+// function hiringVisible(rule, me) {
+//   if (!me) return false;
+//   switch (rule) {
+//     case 'staff': return me.staff;
+//     case 'requisitions': return me.canRaiseRequisition || me.pendingApprovals > 0;
+//     case 'approvals': return me.staff || me.canRaiseRequisition || me.pendingApprovals > 0;
+//     default: return true; // 'all'
+//   }
+// }
+// commented in 02-12-2026
 
 export default function Layout() {
   const { user, logout, hasAnyRole } = useAuth();
@@ -195,6 +198,8 @@ export default function Layout() {
         </main>
       </div>
       <Footer />
+      {/* Floating chat launcher: position fixed, so it stays bottom-right on every page while content scrolls */}
+      <CommandAssistant />
     </div>
   );
 }

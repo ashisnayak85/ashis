@@ -85,6 +85,7 @@ export default function App() {
           </Route>
 
           <Route path="*" element={<NotFound />} />
+          {/* if among all the route nothing will execute then NotFound Will come to picture where user will get not found message */}
         </Routes>
       </AuthProvider>
     </BrowserRouter>
