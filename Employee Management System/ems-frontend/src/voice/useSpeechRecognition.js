@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 // It only turns ONE spoken sentence into text. It knows nothing about commands:
 // what the text means is decided in voiceCommands.js.
 //
+// Used by CommandAssistant.jsx: the recognised sentence is put into the chat input box.
+//
 // PRIVACY: this is push-to-talk. The microphone opens only after start() (the user pressed the
 // button) and closes by itself after one sentence, after MAX_LISTEN_MS, or on stop()/cancel().
 // There is no always-on listening. Nothing is stored or logged here.

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   COMMANDS, MAX_EXTRA_WORDS, normalizeTokens, matchTranscript, matchBest,
-  evaluateAccess, listAvailable, needsHiringInfo,
+  evaluateAccess, listAvailable, needsHiringInfo, suggestCommands,
 } from './voiceCommands.js';
 
 const idOf = (text) => {
@@ -209,4 +209,40 @@ test('registry: access rules agree with the sidebar (Layout.jsx NAV_ITEMS)', () 
     else if (nav.hiring) assert.equal(c.access.hiring, nav.hiring, `${c.id}: hiring rule differs from the sidebar`);
     else assert.equal(c.access, 'all', `${c.id}: sidebar shows it to everyone`);
   }
+});
+
+// ------------------------------------------------------------------ live suggestions while typing
+test('typing suggests the screens this person may open', () => {
+  const admin = { hasAnyRole: roles('ADMIN'), hiringMe: null };
+  const ids = (text, ctx, limit) => suggestCommands(text, ctx, limit).map((c) => c.id);
+
+  assert.deepEqual(ids('emp', admin), ['employees', 'employee-type', 'all-employees']);
+  assert.equal(ids('all e', admin)[0], 'all-employees');
+  assert.equal(ids('all', admin)[0], 'all-employees');
+  assert.deepEqual(ids('show', admin), []);   // only filler words typed so far
+  assert.deepEqual(ids('', admin), []);
+  assert.deepEqual(ids('   ', admin), []);
+  assert.equal(ids('emp', admin, 2).length, 2, 'limit is respected');
+});
+
+test('suggestions never show what the person may not open, nor non-navigation commands', () => {
+  const user = { hasAnyRole: roles('USER'), hiringMe: null };
+  const manager = { hasAnyRole: roles('MANAGER'), hiringMe: null };
+  assert.deepEqual(suggestCommands('emp', user).map((c) => c.id), []);          // staff-only screens
+  assert.deepEqual(suggestCommands('le', user).map((c) => c.id), ['leaves']);
+  assert.deepEqual(suggestCommands('user', manager).map((c) => c.id), []);      // admin-only
+  for (const text of ['he', 'go', 'ba', 'help', 'back', 'comm']) {
+    for (const c of suggestCommands(text, { hasAnyRole: roles('ADMIN'), hiringMe: null }, 20)) {
+      assert.equal(c.type ?? 'navigate', 'navigate', `"${text}" must not suggest ${c.id}`);
+    }
+  }
+});
+
+test('hiring suggestions wait for /api/hiring/me, then follow the same rule as the sidebar', () => {
+  const unknown = { hasAnyRole: roles('USER'), hiringMe: null };
+  const staff = { hasAnyRole: roles('USER'), hiringMe: { staff: true, canRaiseRequisition: true, pendingApprovals: 0 } };
+  const plain = { hasAnyRole: roles('USER'), hiringMe: { staff: false, canRaiseRequisition: false, pendingApprovals: 0 } };
+  assert.deepEqual(suggestCommands('cand', unknown).map((c) => c.id), []);
+  assert.deepEqual(suggestCommands('cand', staff).map((c) => c.id), ['candidates']);
+  assert.deepEqual(suggestCommands('cand', plain).map((c) => c.id), []);
 });

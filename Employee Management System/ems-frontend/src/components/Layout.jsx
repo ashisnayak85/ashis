@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import Footer from './Footer';
 import useHiringMe from './hiring/useHiringMe';
 import { hiringVisible } from './hiring/hiringUtils';
-import VoiceNavigator from './VoiceNavigator';
+import CommandAssistant from './CommandAssistant';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', initial: 'D' },
@@ -119,7 +119,6 @@ export default function Layout() {
         </button>
         <div className="navbar-brand">EMS</div>
         <div className="navbar-spacer" />
-        <VoiceNavigator />
         <div className="navbar-user" ref={popupRef}>
           <span className="navbar-username">{user?.employeeName || user?.username}</span>
           <button
@@ -199,6 +198,8 @@ export default function Layout() {
         </main>
       </div>
       <Footer />
+      {/* Floating chat launcher: position fixed, so it stays bottom-right on every page while content scrolls */}
+      <CommandAssistant />
     </div>
   );
 }

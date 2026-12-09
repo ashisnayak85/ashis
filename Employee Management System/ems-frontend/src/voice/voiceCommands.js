@@ -1,14 +1,16 @@
 // =============================================================================
-// Voice commands: the registry + the matcher.
+// Voice and typed commands: the registry + the matcher.
 //
 // PURE MODULE: no React, no browser APIs. That is deliberate - it can be unit-tested with
 // plain Node (see voiceCommands.test.js) and it is the ONLY place that decides what a
-// spoken sentence means. The browser hook (useSpeechRecognition.js) only turns sound into
-// text; VoiceNavigator.jsx only shows the result and calls navigate().
+// sentence means - whether it was spoken or typed. The browser hook (useSpeechRecognition.js)
+// only turns sound into text; CommandAssistant.jsx (the chat panel) shows the conversation,
+// checks access and calls navigate().
 //
-// SCOPE (a security decision, see the voice documentation): voice can only NAVIGATE to
-// screens (plus "help" and "go back"). It never approves, deletes, downloads or changes
-// data. The backend still authorises every request exactly as when you click.
+// SCOPE (a security decision, see the guide): voice AND typing can only NAVIGATE to
+// screens (plus "help" and "go back"). They never approve, delete, download or change
+// data, and they cannot answer questions. The backend still authorises every request
+// exactly as when you click.
 // =============================================================================
 import { hiringVisible } from '../components/hiring/hiringUtils.js';
 
@@ -251,4 +253,29 @@ export function listAvailable(ctx) {
     .filter((c) => (c.type ?? 'navigate') === 'navigate')
     .filter((c) => evaluateAccess(c, ctx) === 'allowed')
     .map((c) => ({ id: c.id, label: c.label, say: c.phrases[0] }));
+}
+
+/**
+ * Live suggestions while the user TYPES: the screens this person may open whose phrases START with
+ * what has been typed ("emp" -> Employees, All Employees, Employee Type). Pure, like everything here.
+ * Hiring commands appear only once GET /api/hiring/me is known ('unknown' access is left out).
+ */
+export function suggestCommands(text, ctx, limit = 5) {
+  const typed = normalizeTokens(text);
+  if (typed.length === 0) return [];
+  const scored = [];
+  PREPARED.forEach(({ command, phraseTokens }, order) => {
+    if ((command.type ?? 'navigate') !== 'navigate') return;
+    if (evaluateAccess(command, ctx) !== 'allowed') return;
+    let best = 0;
+    for (const phrase of phraseTokens) {
+      const allTypedFit = typed.every((word) => phrase.some((token) => token.startsWith(word)));
+      if (!allTypedFit) continue;
+      const fromTheStart = typed.every((word, i) => phrase[i] !== undefined && phrase[i].startsWith(word));
+      best = Math.max(best, (fromTheStart ? 100 : 50) - phrase.length); // shorter, earlier matches first
+    }
+    if (best > 0) scored.push({ command, best, order });
+  });
+  scored.sort((a, b) => b.best - a.best || a.order - b.order);
+  return scored.slice(0, limit).map((entry) => entry.command);
 }

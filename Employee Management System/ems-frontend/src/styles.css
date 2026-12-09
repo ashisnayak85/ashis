@@ -555,13 +555,58 @@ input:disabled, select:disabled { background: #f1f5f9; color: #94a3b8; cursor: n
 .clickable-row:hover { background: #f1f5f9; }
 @media (max-width: 900px) { .kv-grid { grid-template-columns: 1fr; } .bar-row { grid-template-columns: 100px 1fr 40px; } }
 
-/* ---------------- Voice navigation (components/VoiceNavigator.jsx) ---------------- */
-.voice-nav { position: relative; margin-right: 8px; }
-.voice-trigger {
+/* ---------------- Command assistant (components/CommandAssistant.jsx) ---------------- */
+/* Floating widget: fixed to the viewport (bottom-right), so it stays put while the page scrolls */
+.assistant { position: fixed; right: 24px; bottom: 24px; z-index: 70; }
+.assistant-trigger {
   display: flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px; border-radius: 50%; border: none;
-  background: #334155; color: #e2e8f0; cursor: pointer;
-  transition: background 0.15s ease;
+  width: 56px; height: 56px; border-radius: 50%; border: none;
+  background: #2563eb; color: white; cursor: pointer; transition: background 0.15s ease, transform 0.15s ease;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+.assistant-trigger svg { width: 26px; height: 26px; }
+.assistant-trigger:hover, .assistant-trigger-open { background: #1d4ed8; transform: scale(1.05); }
+.assistant-trigger:focus-visible, .assistant-close:focus-visible, .assistant-chip:focus-visible,
+.assistant-suggest button:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+
+.assistant-panel {
+  position: absolute; bottom: calc(100% + 12px); right: 0; z-index: 70;
+  width: 360px; max-width: calc(100vw - 24px); height: 460px; max-height: calc(100vh - 110px);
+  display: flex; flex-direction: column;
+  background: white; color: #1f2937; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); overflow: hidden;
+}
+.assistant-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 12px 14px; background: #1e293b; color: white; }
+.assistant-title { font-weight: 600; font-size: 0.95rem; }
+.assistant-sub { font-size: 0.78rem; color: #cbd5e1; }
+.assistant-close { background: none; border: none; color: #e2e8f0; font-size: 1.4rem; line-height: 1; cursor: pointer; padding: 0 4px; }
+
+.assistant-messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #f8fafc; }
+.assistant-msg { max-width: 88%; padding: 8px 11px; border-radius: 12px; font-size: 0.88rem; line-height: 1.4; word-break: break-word; }
+.assistant-msg-bot { align-self: flex-start; background: white; border: 1px solid #e2e8f0; border-bottom-left-radius: 4px; }
+.assistant-msg-user { align-self: flex-end; background: #2563eb; color: white; border-bottom-right-radius: 4px; }
+.assistant-tone-ok { border-color: #86efac; background: #f0fdf4; color: #166534; }
+.assistant-tone-bad { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
+.assistant-spoken { font-size: 0.7rem; opacity: 0.8; margin-top: 2px; }
+
+.assistant-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.assistant-chip { border: 1px solid #93c5fd; background: #eff6ff; color: #1d4ed8; border-radius: 999px; padding: 3px 10px; font-size: 0.8rem; cursor: pointer; font-family: inherit; }
+.assistant-chip:hover { background: #dbeafe; }
+
+.assistant-suggest { list-style: none; margin: 0; padding: 4px 8px; border-top: 1px solid #e2e8f0; background: white; max-height: 150px; overflow-y: auto; }
+.assistant-suggest button { width: 100%; display: flex; justify-content: space-between; gap: 10px; text-align: left; background: none; border: 0; padding: 6px 6px; font: inherit; font-size: 0.85rem; cursor: pointer; border-radius: 6px; }
+.assistant-suggest button:hover { background: #eef2ff; }
+
+.assistant-input { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid #e2e8f0; background: white; }
+.assistant-input input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-size: 0.9rem; }
+.assistant-input input:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
+.assistant-send { padding: 7px 12px; }
+.assistant-foot { padding: 6px 12px 9px; font-size: 0.72rem; color: #64748b; background: white; }
+
+/* microphone button (inside the assistant input row) */
+.voice-trigger {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 34px; height: 34px; border-radius: 50%; border: none;
+  background: #334155; color: #e2e8f0; cursor: pointer; transition: background 0.15s ease;
 }
 .voice-trigger:hover { background: #475569; }
 .voice-trigger:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
@@ -573,16 +618,8 @@ input:disabled, select:disabled { background: #f1f5f9; color: #94a3b8; cursor: n
 }
 @media (prefers-reduced-motion: reduce) { .voice-trigger-active { animation: none; } }
 
-.voice-popover {
-  position: absolute; top: calc(100% + 10px); right: 0; z-index: 60;
-  width: 300px; max-width: calc(100vw - 24px);
-  background: white; color: #1f2937; border-radius: 10px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); padding: 14px 16px;
+/* small screens: pin the panel to the viewport, above the floating button */
+@media (max-width: 600px) {
+  .assistant { right: 16px; bottom: 16px; }
+  .assistant-panel { position: fixed; bottom: 84px; left: 12px; right: 12px; width: auto; max-width: none; }
 }
-.voice-title { font-weight: 600; font-size: 0.92rem; }
-.voice-ok { color: #166534; }
-.voice-bad { color: #991b1b; }
-.voice-heard { margin-top: 6px; font-size: 0.88rem; color: #334155; min-height: 1.2em; word-break: break-word; }
-.voice-hint { margin-top: 8px; font-size: 0.8rem; color: #64748b; }
-.voice-list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 260px; overflow-y: auto; }
-.voice-list li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 0.85rem; border-bottom: 1px solid #f1f5f9; }
